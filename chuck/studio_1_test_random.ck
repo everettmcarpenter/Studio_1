@@ -1,26 +1,77 @@
-AmbiMath math; // math lib
-FileIO fio; // file i/o
-StringTokenizer tokenizer; // tokens
-string line; // store lines
-string hash; // store hash
+AmbiMath amath; // math lib
 int order; // order
-if(me.args()) me.arg(1) => Std.atoi => order; // pull what order from args
-else { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
-float speakerDirection[]; // speaker direction
-float speakerElevation[]; // speaker elevation
-float speakerCoefficients[]; // array for speaker coefficients
-if(!fio.open("St1 AED coordinates.csv", FileIO.READ)) { cherr <= "Error opening file" <= IO.newline(); me.exit(); } // open file, if theres a problem, exit
-
-while(fio.more())
+int objects; // objects
+if(me.args() == 2) {me.arg(0) => Std.atoi => order; me.arg(1) => Std.atoi => objects;} // how many of the dudes// pull what order from args
+else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
+(order+1)*(order+1) => int numStream;
+float coordinates[objects][numStream]; // size of coordinate array adjusts based on order provided
+float targetcoordinates[objects][numStream]; // coordinates to strive for
+Event wait; // wait on this dude
+Gain volume(0.5)[numStream];
+Gain encode[objects][numStream]; // how many objects, and how many audio streams
+Gain sum(0.005)[numStream]; // sum all encoders
+MagicSine sine[numStream];
+fun void tonechange()
 {
-    float temp;
-    fio.readLine() => line;
-    tokenizer.set(line);
-    while(tokenizer.more())
+    for(int i; i < numStream; i++)
     {
-       tokenizer.next() => hash;
-       cherr <= hash <= IO.newline();
-       /// if(hash != ",") { hash => Std.atof => temp; }
-       // cherr <= temp <= IO.newline();
+        sine[i].freq(Math.random2f(250,560));
+    }
+}
+for(int i; i < encode.size(); i++) // sum all encoders into their respective streams
+{
+    for(int j; j < encode[i].size();j ++)
+    {
+        sine[j] => volume[j] => encode[i][j] => sum[j];
+    }
+}
+
+sum[0] => dac.chan(0);
+sum[1] => dac.chan(1);
+
+fun void interpolator(int object, int id) // interpolate through the coordinates
+{
+    while(true)
+    {
+        if(coordinates[object][id] != targetcoordinates[object][id])
+        {
+            ((targetcoordinates[object][id] - coordinates[object][id]) * 0.05 + coordinates[object][id]) => coordinates[object][id];
+            encode[object][id].gain(coordinates[object][id]);
+        }
+        else 
+        {
+            cherr <= "waiting on: " <= id <= IO.newline();
+            wait => now;
+        }
+        5::ms => now;
+    }
+}
+
+for(int i; i < coordinates.size(); i++)
+{
+    for(int j; j < coordinates[i].size(); j++)
+    {
+        spork ~ interpolator(i,j);
+    }
+}
+
+while(true)
+{
+    for(int i; i < coordinates.size(); i++)
+    {
+        amath.all(Math.random2f(-1.0,1.0),Math.random2f(-1.0,1.0),Math.random2f(-1.0,1.0),targetcoordinates[i],order);
+    }
+    wait.signal();
+    5000::ms => now;
+    tonechange();
+    cherr <= IO.newline() <= "********************************" <= IO.newline();
+    for(int i; i < encode.size(); i++)
+    {
+        cherr <= IO.newline() <= "--------------------------------" <= IO.newline();
+        for(int j; j < encode[i].size(); j++)
+        {
+            cherr <= targetcoordinates[i][j] <= " | " <= encode[i][j].gain() <= IO.newline();
+        }
+        cherr <= IO.newline() <= "--------------------------------" <= IO.newline();
     }
 }
