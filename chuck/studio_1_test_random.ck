@@ -7,9 +7,9 @@ else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exi
 float coordinates[objects][numStream]; // size of coordinate array adjusts based on order provided
 float targetcoordinates[objects][numStream]; // coordinates to strive for
 Event wait; // wait on this dude
-Gain volume(0.5)[numStream];
+Gain volume(0.9/objects)[numStream]; // input stage placed before encoder, make sum = 0.9
 Gain encode[objects][numStream]; // how many objects, and how many audio streams
-Gain sum(0.005)[numStream]; // sum all encoders
+Gain sum(0.9/objects)[numStream]; // sum all encoders, make total gain of sums = 0.9
 MagicSine sine[numStream];
 fun void tonechange()
 {
@@ -25,9 +25,6 @@ for(int i; i < encode.size(); i++) // sum all encoders into their respective str
         sine[j] => volume[j] => encode[i][j] => sum[j];
     }
 }
-
-sum[0] => dac.chan(0);
-sum[1] => dac.chan(1);
 
 fun void interpolator(int object, int id) // interpolate through the coordinates
 {
