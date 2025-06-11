@@ -1,0 +1,24 @@
+AmbiMath amath; // math lib
+int order; // order
+int objects; // objects
+if(me.args() == 2) {me.arg(0) => Std.atoi => order; me.arg(1) => Std.atoi => objects;} // how many of the dudes// pull what order from args
+else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
+(order+1)*(order+1) => int numStream;
+float coordinates[objects][numStream]; // size of coordinate array adjusts based on order provided
+float targetcoordinates[objects][numStream]; // coordinates to strive for
+Event wait; // wait on this dude
+Gain volume(0.9/objects)[numStream]; // input stage placed before encoder, make sum = 0.9
+Gain encode[objects][numStream]; // how many objects, and how many audio streams
+Gain sum(0.9/objects)[numStream]; // sum all encoders, make total gain of sums = 0.9
+MagicSine sine[objects];
+for(int i; i < sine.size(); i++) // set frequency
+{
+    248 * (i+Math.random2f(0.125,2.75))%objects => sine[i].freq;
+}
+for(int i; i < encode.size(); i++) // sum all encoders into their respective streams
+{
+    for(int j; j < encode[i].size();j ++)
+    {
+        sine[j] => volume[j] => encode[i][j] => sum[j];
+    }
+}
