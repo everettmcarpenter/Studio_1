@@ -10,7 +10,7 @@ Event wait; // wait on this dude
 Gain volume(0.9/objects)[numStream]; // input stage placed before encoder, make sum = 0.9
 Gain encode[objects][numStream]; // how many objects, and how many audio streams
 Gain sum(0.9/objects)[numStream]; // sum all encoders, make total gain of sums = 0.9
-MagicSine sine[numStream];
+MagicSine sine[objects];
 fun void tonechange()
 {
     for(int i; i < numStream; i++)
