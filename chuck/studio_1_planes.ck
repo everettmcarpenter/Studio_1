@@ -22,3 +22,21 @@ for(int i; i < encode.size(); i++) // sum all encoders into their respective str
         sine[j] => volume[j] => encode[i][j] => sum[j];
     }
 }
+
+fun void interpolator(int object, int id) // interpolate through the coordinates
+{
+    while(true)
+    {
+        if(coordinates[object][id] != targetcoordinates[object][id])
+        {
+            ((targetcoordinates[object][id] - coordinates[object][id]) * 0.05 + coordinates[object][id]) => coordinates[object][id];
+            encode[object][id].gain(coordinates[object][id]);
+        }
+        else 
+        {
+            cherr <= "waiting on: " <= id <= IO.newline();
+            wait => now;
+        }
+        5::ms => now;
+    }
+}

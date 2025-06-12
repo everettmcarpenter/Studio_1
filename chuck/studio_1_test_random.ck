@@ -13,7 +13,7 @@ Gain sum(0.9/objects)[numStream]; // sum all encoders, make total gain of sums =
 MagicSine sine[objects];
 fun void tonechange()
 {
-    for(int i; i < numStream; i++)
+    for(int i; i < objects; i++)
     {
         sine[i].freq(Math.random2f(250,560));
     }
@@ -22,7 +22,7 @@ for(int i; i < encode.size(); i++) // sum all encoders into their respective str
 {
     for(int j; j < encode[i].size();j ++)
     {
-        sine[j] => volume[j] => encode[i][j] => sum[j];
+        sine[i] => volume[j] => encode[i][j] => sum[j];
     }
 }
 
