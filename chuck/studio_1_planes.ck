@@ -11,15 +11,16 @@ Gain volume(0.9/objects)[numStream]; // input stage placed before encoder, make 
 Gain encode[objects][numStream]; // how many objects, and how many audio streams
 Gain sum(0.9/objects)[numStream]; // sum all encoders, make total gain of sums = 0.9
 MagicSine sine[objects];
-for(int i; i < sine.size(); i++) // set frequency
+
+for(int i; i < objects; i++) // set frequency
 {
-    248 * (i+Math.random2f(0.125,2.75))%objects => sine[i].freq;
+    248 * (i+Math.random2f(0.125,2.75))/objects => sine[i].freq;
 }
 for(int i; i < encode.size(); i++) // sum all encoders into their respective streams
 {
     for(int j; j < encode[i].size();j ++)
     {
-        sine[j] => volume[j] => encode[i][j] => sum[j];
+        sine[i] => volume[j] => encode[i][j] => sum[j];
     }
 }
 
@@ -40,3 +41,6 @@ fun void interpolator(int object, int id) // interpolate through the coordinates
         5::ms => now;
     }
 }
+
+spork ~ amath.all(98,21,coordinates[0],1); // ***HUGE*** CHUGIN FUNCTIONS CAN BE SPORKED... WRITE INTERPOLATION FUNCTION WITHIN AMBIMATH FOR BETTER PERFORMANCE
+                                           // CONSIDER WRITING FUNCTIONS THAT AUTOMATE RANDOM MOVEMENT, CIRCULAR MOVEMENT, ETC... 
