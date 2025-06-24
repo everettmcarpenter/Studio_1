@@ -17,6 +17,12 @@ class Object
     float elevationVel;
 }
 
+class interpolator
+{
+    int howLong;
+    fun void 
+}
+
 Object dot(3)[10];
 Hid key;
 HidMsg keymsg;
