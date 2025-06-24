@@ -1,0 +1,49 @@
+class Object
+{
+    int size;
+    fun Object()
+    {
+        64 => size;
+    }
+    fun Object(int order)
+    {
+        (order+1)*(order+1) => size;
+    }
+    float coordinates[size];
+    float radius;
+    float direction;
+    float elevation;
+    5 => float directionVel;
+    float elevationVel;
+}
+
+Object dot(3)[10];
+Hid key;
+HidMsg keymsg;
+AmbiMath ambilib;
+
+fun void directionalVelocity(int id)
+{
+    float deltaTheta;
+    float tempDirection;
+    while(true)
+    {
+        dot[id].directionVel * (now/second) => deltaTheta;
+        dot[id].direction + deltaTheta => tempDirection;
+        if(tempDirection > 360.0) tempDirection - 360.0 => tempDirection;
+        if(tempDirection < 0) tempDirection + 360.0 => tempDirection;
+        for(1 => int i; i < 1000; i++)
+        {
+            if(dot[id].direction != tempDirection) ((tempDirection - dot[id].direction)/1000) * i +=> dot[id].direction;
+            1::ms => now;
+            // cherr <= dot[id].direction <= " | " <= tempDirection <= IO.newline();
+        }
+    }
+}
+
+spork ~ directionalVelocity(2);
+
+while(true)
+{
+    100::ms => now;
+}
