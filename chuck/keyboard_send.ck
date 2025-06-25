@@ -58,14 +58,14 @@ fun void keySend(string name)
             {
                 netOut[0].start("/keydown");
                 name => netOut[0].add;
-                msg.key => netOut[0].add;
+                msg.which => netOut[0].add;
                 netOut[0].send();
             }
             else if(msg.isButtonUp())
             {
                 netOut[1].start("/keyup");
                 name => netOut[1].add;
-                msg.key => netOut[1].add;
+                msg.which => netOut[1].add;
                 netOut[1].send();
             }
         }
