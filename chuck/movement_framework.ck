@@ -26,15 +26,15 @@ class PointMass {
 }
 
 400 => int m_time; // timing (milliseconds)
-int masss; // masss
-if(me.args() == 1) {me.arg(0) => Std.atoi => masss;} // how many of the dudes// pull what order from args
+int n_objects; // n_objects
+if(me.args() == 1) {me.arg(0) => Std.atoi => n_objects;} // how many of the dudes// pull what order from args
 else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
 AmbiMath Calculate; // spherical harmonics library by your's truely
-Encode4 Encoder[masss]; // basic ambisonic encoder by your's truely
-PointMass mass[masss]; // point mass masss
-Event Wait[masss]; // wait !
-float targetcoordinates[masss][25]; // what we want to be 
-float coordinates[masss][25]; // what we are
+Encode4 Encoder[n_objects]; // basic ambisonic encoder by your's truely
+PointMass mass[n_objects]; // point mass n_objects
+Event Wait[n_objects]; // wait !
+float targetcoordinates[n_objects][25]; // what we want to be 
+float coordinates[n_objects][25]; // what we are
 
 fun float degreeRad(float angle) { // degree to rad
     return angle*(pi/180);
@@ -50,11 +50,12 @@ fun void movement(int id, int time_to) { // calculate placement based on time "p
         if(time_to == 0) me.exit(); // i don't want to divide by zero do i?
         mass[id].update(time_to); // calculate
         Math.fabs(Math.sin(mass[id].radius)) => scale; // find the "scale" 
-        Calculate.all(Math.sin(scale * mass[id].direction)),radDegree(Math.fabs(Math.sin(scale * mass[id].elevation))),targetcoordinates[id],4); // these arguments are so ugly... basically all the info needed to make a spherical harmonic
+        Calculate.all(radDegree(mass[id].direction),radDegree(mass[id].elevation),targetcoordinates[id],4); // these arguments are so ugly... basically all the info needed to make a spherical harmonic
         // as for ^ that guy, we are essentially taking 
         Wait[id].broadcast(); // everyone who was waiting on me, go ahead and do your thing
         time_to::ms => now; // alright now we can pass the time
-        // cherr <= radDegree(mass[id].direction) <= " " <= radDegree(mass[id].elevation) <= " " <= radDegree(mass[id].radius) <= IO.newline();
+        //cherr <= radDegree(mass[id].direction) <= " " <= radDegree(mass[id].elevation) <= " " <= radDegree(mass[id].radius) <= IO.newline();
+        //cherr <= Calculate.x(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= " " <= Calculate.y(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= " " <= Calculate.z(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= IO.newline();
     }
 }
 
@@ -87,5 +88,18 @@ for(int i; i < coordinates.size(); i++)
 }
 
 while(true) {
-    10::ms => now; // just chug along
+    Wait[0] => now; // just chug along
+    
+    for(int i; i < 8; i++)
+    {
+        if(i == 0 || i == 5)
+        {
+            for(int j; j < 5; j++)
+            {
+                cherr <= coordinates[0][j] <= " ";
+            }
+            cherr <= IO.newline();
+        }
+    }
+    
 }
