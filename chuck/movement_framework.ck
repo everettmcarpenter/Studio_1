@@ -48,7 +48,7 @@ dur releaseTimes[n_objects];
 WinFuncEnv env[n_objects];
 for(int i; i < n_objects; i++)
 {
-    buffers[i].read("source.wav");
+    buffers[i].read("rotting.wav");
     rev[i].mix(0.5);
     buffers[i] => env[i] => rev[i] => Encoder[i];
     Math.random2f(0.01,0.4) => buffers[i].rate;
@@ -166,7 +166,7 @@ while(true) {
         {
             for(int j; j < 5; j++)
             {
-                cherr <= coordinates[0][j] <= " ";
+                cherr <= Encoder[0].geti(j) <= " ";
             }
             cherr <= IO.newline();
         }
