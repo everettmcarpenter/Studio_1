@@ -25,7 +25,7 @@ class PointMass {
     }
 }
 
-4000 => int m_time; // timing (milliseconds)
+10 => int m_time; // timing (milliseconds)
 int n_objects; // n_objects
 if(me.args() == 1) {me.arg(0) => Std.atoi => n_objects;} // how many of the dudes// pull what order from args
 else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
@@ -48,15 +48,16 @@ dur releaseTimes[n_objects];
 WinFuncEnv env[n_objects];
 for(int i; i < n_objects; i++)
 {
-    buffers[i].read("rotting.wav");
-    rev[i].mix(0.5);
+    buffers[i].read("playbackpiece.wav");
+    rev[i].mix(0.3);
     buffers[i] => env[i] => rev[i] => Encoder[i];
-    Math.random2f(0.01,0.4) => buffers[i].rate;
+    Math.random2f(0.1,0.9) => buffers[i].rate;
     buffers[i].loop(1);
     Math.random2f(500,2000)::ms => attackTimes[i];
     Math.random2f(500,2000)::ms => releaseTimes[i];
     attackTimes[i] => env[i].attackTime;
     releaseTimes[i] => env[i].releaseTime;
+    Math.random2f(-180,180) => mass[i].direction;
 }
 
 fun void onOff(int id)
@@ -102,7 +103,7 @@ fun void movement(int id, int time_to) { // calculate placement based on time "p
         // as for ^ that guy, we are essentially taking 
         Wait[id].broadcast(); // everyone who was waiting on me, go ahead and do your thing
         time_to::ms => now; // alright now we can pass the time
-        //cherr <= radDegree(mass[id].direction) <= " " <= radDegree(mass[id].elevation) <= " " <= radDegree(mass[id].radius) <= IO.newline();
+        // cherr <= radDegree(mass[id].direction) <= " " <= radDegree(mass[id].elevation) <= " " <= radDegree(mass[id].radius) <= IO.newline();
         //cherr <= Calculate.x(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= " " <= Calculate.y(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= " " <= Calculate.z(radDegree(mass[id].direction),radDegree(mass[id].elevation)) <= IO.newline();
     }
 }
@@ -121,9 +122,9 @@ fun void interpolator(int mass, int id, int time_) // interpolate through the co
 }
 
 for(int i; i < mass.size(); i++) {
-    Math.random2f(-1.0,2.0) => mass[i].v_direction; // idk just move randomly
-    Math.random2f(-1.0,2.0) => mass[i].v_elevation;
-    Math.random2f(-1.0,2.0) => mass[i].v_radius;
+    (2.0*Math.random2f(-1.5,2.0)) => mass[i].v_direction; // idk just move randomly
+    0 => mass[i].v_elevation;
+    0 => mass[i].v_radius;
     spork ~ movement(i, m_time); // shoot out some threads, they'll take care of the movement
 }
 
@@ -139,16 +140,17 @@ for(int i; i < decoder[0].size(); i++)
     {
         for(int g; g < decoder.size(); g++) 
         {
-            (1.0/n_objects) => scale[g][j].gain;
+            (1.0/(n_objects*2)) => scale[g][j].gain;
             Encoder[j].chan(g) => scale[g][j] => decoder[g][i] => speakerSum[i];
         }
     }
 }
 
-for(int i; i < dac.channels(); i++)
+for(int i; i < Encoder[0].chans(); i++)
 {
     speakerSum[i] => dac.chan(i);
 }
+speakerSum[0] => dac.chan(8);
 
 for(int i; i < coordinates.size(); i++)
 {
@@ -166,9 +168,9 @@ while(true) {
         {
             for(int j; j < 5; j++)
             {
-                cherr <= Encoder[0].geti(j) <= " ";
+                // cherr <= Encoder[0].geti(j) <= " ";
             }
-            cherr <= IO.newline();
+            // cherr <= IO.newline();
         }
     }
     
