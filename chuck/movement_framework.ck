@@ -4,7 +4,8 @@
 *        Calculate.all in the movement() is NOT working properly. fix it everett
 *
 */
-class PointMass {
+class PointMass 
+{
     float direction; // direction
     float elevation; // elevation
     float radius; // radius
@@ -25,7 +26,7 @@ class PointMass {
     }
 }
 
-10 => int m_time; // timing (milliseconds)
+100 => int m_time; // timing (milliseconds)
 int n_objects; // n_objects
 if(me.args() == 1) {me.arg(0) => Std.atoi => n_objects;} // how many of the dudes// pull what order from args
 else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
@@ -49,9 +50,9 @@ WinFuncEnv env[n_objects];
 for(int i; i < n_objects; i++)
 {
     buffers[i].read("playbackpiece.wav");
-    rev[i].mix(0.3);
-    buffers[i] => env[i] => rev[i] => Encoder[i];
-    Math.random2f(0.1,0.9) => buffers[i].rate;
+    rev[i].mix(0.05);
+    buffers[i] => rev[i] => Encoder[i];
+    Math.random2f(0.98765, 1.0)*0.25 => buffers[i].rate;
     buffers[i].loop(1);
     Math.random2f(500,2000)::ms => attackTimes[i];
     Math.random2f(500,2000)::ms => releaseTimes[i];
@@ -85,15 +86,18 @@ fun void speakerCoefficient(int order, int speakNum, float direction, float elev
     }
 }
 
-fun float degreeRad(float angle) { // degree to rad
+fun float degreeRad(float angle) 
+{ // degree to rad
     return angle*(pi/180);
 }
 
-fun float radDegree(float rad) { // rad to degree
+fun float radDegree(float rad) 
+{ // rad to degree
     return rad*(180/pi);
 }
 
-fun void movement(int id, int time_to) { // calculate placement based on time "passed" and current velocity 
+fun void movement(int id, int time_to) 
+{ // calculate placement based on time "passed" and current velocity 
     float scale; // use radius as a scalar value
     while(true) {
         if(time_to == 0) me.exit(); // i don't want to divide by zero do i?
@@ -122,7 +126,7 @@ fun void interpolator(int mass, int id, int time_) // interpolate through the co
 }
 
 for(int i; i < mass.size(); i++) {
-    (2.0*Math.random2f(-1.5,2.0)) => mass[i].v_direction; // idk just move randomly
+    (1.0*Math.random2f(-1.5,2.0)) => mass[i].v_direction; // idk just move randomly
     0 => mass[i].v_elevation;
     0 => mass[i].v_radius;
     spork ~ movement(i, m_time); // shoot out some threads, they'll take care of the movement
@@ -133,34 +137,35 @@ for(int i; i < n_objects; i++)
     spork ~ onOff(i);
 }
 
-for(int i; i < decoder[0].size(); i++)
+for(int i; i < decoder[0].size(); i++) // let us patch our ambisonic ecosystem
 {
     speakerCoefficient(2, i, speakAngles[i], 0);
     for(int j; j < Encoder.size(); j++)
     {
         for(int g; g < decoder.size(); g++) 
         {
-            (1.0/(n_objects*2)) => scale[g][j].gain;
+            (1.0/(n_objects*n_objects)) => scale[g][j].gain;
             Encoder[j].chan(g) => scale[g][j] => decoder[g][i] => speakerSum[i];
         }
     }
 }
 
-for(int i; i < Encoder[0].chans(); i++)
+for(int i; i < Encoder[0].chans(); i++) // audio patch
 {
     speakerSum[i] => dac.chan(i);
 }
-speakerSum[0] => dac.chan(8);
+speakerSum[0] => dac.chan(8); // in the spatial sound lab, we have a sub on this channel, feel free to get rid of this if desired
 
 for(int i; i < coordinates.size(); i++)
 {
     for(int j; j < coordinates[i].size(); j++)
     {
-        spork ~ interpolator(i,j,m_time); // interpolator for EVERY coordinate, YES we're doing that
+        spork ~ interpolator(i,j,m_time); // interpolator for EVERY coordinate, YES
     }
 }
 
-while(true) {
+while(true) 
+{
     Wait[0] => now; // just chug along
     for(int i; i < 8; i++)
     {
@@ -168,7 +173,7 @@ while(true) {
         {
             for(int j; j < 5; j++)
             {
-                // cherr <= Encoder[0].geti(j) <= " ";
+                // cherr <= Encoder[0].geti(j) <= " "; // just test prints
             }
             // cherr <= IO.newline();
         }
