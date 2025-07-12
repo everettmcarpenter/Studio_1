@@ -28,37 +28,49 @@ class PointMass
 
 100 => int m_time; // timing (milliseconds)
 int n_objects; // n_objects
-if(me.args() == 1) {me.arg(0) => Std.atoi => n_objects;} // how many of the dudes// pull what order from args
+string name; // name of recording
+if(me.args() == 2) {me.arg(0) => Std.atoi => n_objects; me.arg(1) => name;} // how many of the dudes and the name of this computed song
 else if (!me.args()) { cherr <= "Input arguments needed" <= IO.newline(); me.exit();} // if nothing, exit program
+0 => int device; // where are you getting HID messages
+Hid hi; // keyboard
+HidMsg msg; // keyboard reader
+["W","Y","Z","X","V","T","R","S","U","Q","O","M","K","L","N","P"] @=> string letters[];
 AmbiMath Calculate; // spherical harmonics library by your's truely
 Encode2 Encoder[n_objects]; // basic ambisonic encoder by your's truely
 Gain decoder[9][9]; // big decode block, 8 rows of 9, each row is a coordinate (x,y,z,w,r,s,t,u,v)
-Gain scale[9][n_objects];
-Gain speakerSum(0.05)[9];
+Gain scale[9][n_objects]; // scale down encoded
+Gain objectScale(1.0/(n_objects*4))[n_objects];
+Gain sum(0.1)[9]; // sum for speakers
+Gain encSum(1.0/n_objects)[9]; // sum for preDecoding recording
+WvOut BFormatRecorder[9][n_objects+1]; // recorder for BFormat (one additional row for a "mixed" recording)
 [45.0,0.0,-315.0,-270.0,-225.0,-180.0,-135.0,-90.0,0.0] @=> float speakAngles[]; // hardcoded speaker angles, adjust if needed.
 PointMass mass[n_objects]; // point mass n_objects
 Event Wait[n_objects]; // wait !
 float targetcoordinates[n_objects][25]; // what we want to be 
 float coordinates[n_objects][25]; // what we are
 float s_coefficients[9][9]; // decoders
-SinOsc sin[n_objects];
-SndBuf buffers[n_objects];
-JCRev rev[n_objects];
-dur attackTimes[n_objects];
-dur releaseTimes[n_objects];
-WinFuncEnv env[n_objects];
+SndBuf buffers[n_objects]; // playback device
+JCRev rev[n_objects]; // playback "enrichment"
+dur attackTimes[n_objects]; // stored attack times
+dur releaseTimes[n_objects]; // store release times
+WinFuncEnv env[n_objects]; // envelope
 for(int i; i < n_objects; i++)
 {
-    buffers[i].read("playbackpiece.wav");
-    rev[i].mix(0.05);
-    buffers[i] => rev[i] => Encoder[i];
-    Math.random2f(0.98765, 1.0)*0.25 => buffers[i].rate;
+    buffers[i].read("bell_short.wav");
+    rev[i].mix(0.1);
+    buffers[i] => rev[i] => objectScale[i] => Encoder[i];
+    Math.random2f(0.8,1.5) => buffers[i].rate;
     buffers[i].loop(1);
     Math.random2f(500,2000)::ms => attackTimes[i];
     Math.random2f(500,2000)::ms => releaseTimes[i];
     attackTimes[i] => env[i].attackTime;
     releaseTimes[i] => env[i].releaseTime;
-    Math.random2f(-180,180) => mass[i].direction;
+    for(int j; j < BFormatRecorder.size(); j++)
+    {
+        Encoder[i].chan(j) => BFormatRecorder[j][i] => blackhole; // plug in
+        BFormatRecorder[j][i].wavFilename(letters[j]+"_"+name+"_object"+i);
+        BFormatRecorder[j][i].record(1);
+    }
 }
 
 fun void onOff(int id)
@@ -127,13 +139,9 @@ fun void interpolator(int mass, int id, int time_) // interpolate through the co
 
 for(int i; i < mass.size(); i++) {
     (1.0*Math.random2f(-1.5,2.0)) => mass[i].v_direction; // idk just move randomly
-    0 => mass[i].v_elevation;
+    (1.0*Math.random2f(-1.5,2.0)) => mass[i].v_elevation;
     0 => mass[i].v_radius;
     spork ~ movement(i, m_time); // shoot out some threads, they'll take care of the movement
-}
-
-for(int i; i < n_objects; i++)
-{
     spork ~ onOff(i);
 }
 
@@ -144,17 +152,27 @@ for(int i; i < decoder[0].size(); i++) // let us patch our ambisonic ecosystem
     {
         for(int g; g < decoder.size(); g++) 
         {
-            (1.0/(n_objects*n_objects)) => scale[g][j].gain;
-            Encoder[j].chan(g) => scale[g][j] => decoder[g][i] => speakerSum[i];
+            (1.0/n_objects) => scale[g][j].gain;
+            Encoder[j].chan(g) => scale[g][j] => decoder[g][i] => sum[i];
         }
     }
 }
 
-for(int i; i < Encoder[0].chans(); i++) // audio patch
+for(int i; i < BFormatRecorder.size(); i++)
 {
-    speakerSum[i] => dac.chan(i);
+    BFormatRecorder[i][n_objects].wavFilename(letters[i]+"_"+name+"_mix");
+    BFormatRecorder[i][n_objects].record(1);
+    for(int j; j < scale[0].size(); j++)
+    {
+        scale[i][j] => encSum[i] => BFormatRecorder[i][n_objects] => blackhole; 
+    }
 }
-speakerSum[0] => dac.chan(8); // in the spatial sound lab, we have a sub on this channel, feel free to get rid of this if desired
+
+for(int i; i < dac.channels(); i++) // audio patch
+{
+    sum[i] => dac.chan(i);
+}
+if(dac.channels() >= 8) sum[0] => dac.chan(8); // in the spatial sound lab, we have a sub on this channel, feel free to get rid of this if desired
 
 for(int i; i < coordinates.size(); i++)
 {
@@ -164,19 +182,31 @@ for(int i; i < coordinates.size(); i++)
     }
 }
 
+// open keyboard
+if( !hi.openKeyboard( device ) ) me.exit();
+<<< "keyboard '" + hi.name() + "' ready", "" >>>;
+
 while(true) 
 {
-    Wait[0] => now; // just chug along
-    for(int i; i < 8; i++)
+    hi => now;
+    while(hi.recv(msg))
     {
-        if(i == 0 || i == 5)
-        {
-            for(int j; j < 5; j++)
+        if(msg.isButtonDown())
+        { 
+            // get out of here (escape)
+            if(msg.ascii == 27 )
             {
-                // cherr <= Encoder[0].geti(j) <= " "; // just test prints
+                <<< "exiting!", "" >>>;
+                for(int i; i < BFormatRecorder[0].size(); i++)
+                {
+                    for(int j; j < BFormatRecorder.size(); j++)
+                    {
+                        BFormatRecorder[j][i].record(0);
+                        BFormatRecorder[j][i].closeFile();
+                    }
+                }
+                me.exit();
             }
-            // cherr <= IO.newline();
-        }
+        } 
     }
-    
 }
